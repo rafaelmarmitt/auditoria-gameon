@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Auditoria GameON</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: coluna de leitura única; resumo e matriz no topo, depois uma seção por jogo com itens marcáveis */
+:root{
+  --bg:#f6f7fb; --surface:#ffffff; --fg:#141a2e; --muted:#566079; --line:#dfe3ee;
+  --accent:#2f4fd6; --accent-soft:#e8ecff;
+  --crit:#b3261e; --crit-bg:#fde8e6; --high:#a85400; --high-bg:#fff0de;
+  --med:#7a5d00; --med-bg:#fbf4d2; --low:#3f5a73; --low-bg:#e9f0f6;
+  --ok:#1d7a46; --ok-bg:#e1f4e9; --no:#b3261e; --no-bg:#fde8e6; --part:#8a5a00; --part-bg:#fdf1d8;
+  --code-bg:#eef1f8;
+  --f-display:"Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --f-body:"Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --f-mono:"JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1322; --surface:#171c2f; --fg:#e8ebf5; --muted:#a3abc4; --line:#2a3150;
+  --accent:#8ea2ff; --accent-soft:#232c55;
+  --crit:#ff9b92; --crit-bg:#3d1714; --high:#ffb871; --high-bg:#3a2510;
+  --med:#f0d36a; --med-bg:#352d0c; --low:#a9c3dc; --low-bg:#1c2a38;
+  --ok:#7fdca4; --ok-bg:#12301f; --no:#ff9b92; --no-bg:#3d1714; --part:#f3c46b; --part-bg:#3a2a0d;
+  --code-bg:#1f2540; color-scheme:dark }}
+:root[data-theme="dark"]{
+  --bg:#0f1322; --surface:#171c2f; --fg:#e8ebf5; --muted:#a3abc4; --line:#2a3150;
+  --accent:#8ea2ff; --accent-soft:#232c55;
+  --crit:#ff9b92; --crit-bg:#3d1714; --high:#ffb871; --high-bg:#3a2510;
+  --med:#f0d36a; --med-bg:#352d0c; --low:#a9c3dc; --low-bg:#1c2a38;
+  --ok:#7fdca4; --ok-bg:#12301f; --no:#ff9b92; --no-bg:#3d1714; --part:#f3c46b; --part-bg:#3a2a0d;
+  --code-bg:#1f2540; color-scheme:dark }
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:17px;line-height:1.6;margin:0}
+.wrap{max-width:980px;margin:0 auto;padding-block:40px 80px;padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));display:flex;flex-direction:column;gap:48px}
+h1,h2,h3{font-family:var(--f-display);line-height:1.15;text-wrap:balance;margin:0}
+h1{font-size:clamp(2rem,5vw,3rem);font-weight:800;letter-spacing:-.02em}
+h2{font-size:1.7rem;font-weight:800;letter-spacing:-.01em}
+h3{font-size:1.12rem;font-weight:600}
+p{margin:0}
+a{color:var(--accent)}
+code{font-family:var(--f-mono);font-size:.84em;background:var(--code-bg);padding:.1em .35em;border-radius:4px}
+pre{font-family:var(--f-mono);font-size:.82rem;background:var(--code-bg);padding:12px 14px;border-radius:8px;overflow-x:auto;margin:0;line-height:1.5}
+.eyebrow{font-size:.78rem;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);font-weight:700}
+
+header.top{display:flex;flex-direction:column;gap:14px;border-bottom:2px solid var(--fg);padding-bottom:28px}
+.lede{font-size:1.12rem;max-width:64ch;color:var(--muted)}
+.meta{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:.92rem;color:var(--muted)}
+.meta b{color:var(--fg)}
+
+section{display:flex;flex-direction:column;gap:18px}
+.counts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.count{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:2px}
+.count .n{font-family:var(--f-display);font-size:2rem;font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
+.count.crit .n{color:var(--crit)} .count.high .n{color:var(--high)} .count.med .n{color:var(--med)} .count.low .n{color:var(--low)}
+.count span{font-size:.9rem;color:var(--muted)}
+
+ol.prio{margin:0;padding-left:1.4em;display:flex;flex-direction:column;gap:10px}
+ol.prio li{padding-left:.3em}
+ol.prio b{font-weight:700}
+
+.table-scroll{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;min-width:760px;font-size:.92rem}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:.78rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:700;background:var(--bg)}
+tr:last-child td{border-bottom:0}
+td:first-child{font-weight:700;white-space:nowrap}
+.m{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:.85rem;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.m.ok{background:var(--ok-bg);color:var(--ok)} .m.no{background:var(--no-bg);color:var(--no)} .m.part{background:var(--part-bg);color:var(--part)}
+.legend{display:flex;flex-wrap:wrap;gap:10px;font-size:.88rem;color:var(--muted);align-items:center}
+
+.game{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:24px;display:flex;flex-direction:column;gap:16px}
+.game-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 16px;align-items:baseline}
+.game-head .url{font-family:var(--f-mono);font-size:.8rem;color:var(--muted);word-break:break-all}
+.game-head .progress{font-size:.85rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.verdict{font-size:.98rem;color:var(--muted);max-width:70ch}
+.good{font-size:.92rem;color:var(--ok);display:flex;gap:8px}
+ul.issues{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:0}
+ul.issues > li{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;padding:14px 0;border-top:1px solid var(--line)}
+ul.issues > li:first-child{border-top:0}
+ul.issues input[type=checkbox]{width:20px;height:20px;margin:3px 0 0;accent-color:var(--accent);cursor:pointer;grid-row:span 3}
+.issue-title{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;min-width:0}
+.issue-title label{font-weight:700;cursor:pointer}
+.issue-body{display:flex;flex-direction:column;gap:8px;min-width:0;font-size:.95rem}
+.fix{color:var(--fg)} .fix::before{content:"Como corrigir: ";font-weight:700}
+.how{color:var(--muted)}
+li.done label{text-decoration:line-through;color:var(--muted)}
+li.done .issue-body{opacity:.6}
+.sev{font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;padding:2px 8px;border-radius:4px;white-space:nowrap}
+.sev.crit{background:var(--crit-bg);color:var(--crit)} .sev.high{background:var(--high-bg);color:var(--high)}
+.sev.med{background:var(--med-bg);color:var(--med)} .sev.low{background:var(--low-bg);color:var(--low)}
+.tag{font-size:.72rem;color:var(--muted);border:1px solid var(--line);padding:1px 7px;border-radius:4px;white-space:nowrap}
+.note{background:var(--accent-soft);border-radius:10px;padding:16px 18px;font-size:.95rem;display:flex;flex-direction:column;gap:8px}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+@media (max-width:560px){.game{padding:18px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+<header class="top">
+  <p class="eyebrow">Relatório de testes · Turma 4 Senac RS · Projeto com a APAE</p>
+  <h1>Auditoria GameON</h1>
+  <p class="lede">Testei o portal e os 8 jogos: acessibilidade, recursos de acessibilidade de cada jogo, celular, tablet, desktop e bugs. Cada item diz o que acontece e como corrigir. Dá para marcar o que já foi resolvido (fica salvo só no seu navegador).</p>
+  <div class="meta">
+    <span><b>Data:</b> 01/12/2026</span>
+    <span><b>Site:</b> senacscs.github.io/t4/gameon</span>
+    <span><b>Telas testadas:</b> celular 375×812, tablet 768×1024, notebook 1024×768 e 1366×768, tela larga 1600×700</span>
+  </div>
+</header>
+
+<section aria-labelledby="resumo">
+  <h2 id="resumo">Resumo</h2>
+  <div class="counts">
+    <div class="count crit"><span class="n" id="c-crit">0</span><span>Crítico: impede jogar</span></div>
+    <div class="count high"><span class="n" id="c-high">0</span><span>Alto: atrapalha muito</span></div>
+    <div class="count med"><span class="n" id="c-med">0</span><span>Médio</span></div>
+    <div class="count low"><span class="n" id="c-low">0</span><span>Baixo / acabamento</span></div>
+  </div>
+  <h3>O que corrigir primeiro</h3>
+  <ol class="prio">
+    <li><b>Controles de toque</b> no <b>LimpaMar</b>, no <b>Massa Mia</b> e em dois minijogos do <b>Jardim dos Guardiões</b>. Hoje eles só funcionam com teclado, então ninguém consegue jogar no celular ou no tablet.</li>
+    <li><b>Rola Bola:</b> a tecla Tab está "sequestrada". Quem usa só o teclado não consegue chegar em nenhum botão (testei: o foco não sai do lugar).</li>
+    <li><b>Alquimia no celular:</b> ao tocar numa categoria a tela escurece, mas a lista de elementos abre fora da tela.</li>
+    <li><b>Massa Mia no celular:</b> o layout quebra. A área do jogo fica com uns 100 px de largura e o tutorial aparece cortado.</li>
+    <li><b>Em todos os jogos:</b> colocar um botão "Voltar ao GameON", trocar <code>lang="en"</code> por <code>lang="pt-BR"</code> e tirar o selo "Edit with Lovable".</li>
+  </ol>
+</section>
+
+<section aria-labelledby="matriz">
+  <h2 id="matriz">Visão geral por jogo</h2>
+  <div class="legend"><span class="m ok">✓ ok</span><span class="m part">~ parcial</span><span class="m no">✗ falha</span></div>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Jogo</th><th>Só teclado</th><th>Celular / toque</th><th>Leitor de tela</th><th>Zoom</th><th>Recursos de acessib.</th><th>Volta ao GameON</th></tr></thead>
+    <tbody>
+      <tr><td>Portal GameON</td><td><span class="m part">~ foco invisível</span></td><td><span class="m part">~ rolagem longa</span></td><td><span class="m ok">✓</span></td><td><span class="m ok">✓</span></td><td><span class="m part">~ contraste, áudio</span></td><td>—</td></tr>
+      <tr><td>01 RUSH</td><td><span class="m ok">✓</span></td><td><span class="m ok">✓</span></td><td><span class="m part">~ minijogos em inglês</span></td><td><span class="m ok">✓</span></td><td><span class="m no">✗ no menu</span></td><td><span class="m no">✗</span></td></tr>
+      <tr><td>02 Rola Bola</td><td><span class="m no">✗ Tab preso</span></td><td><span class="m ok">✓</span></td><td><span class="m ok">✓</span></td><td><span class="m no">✗ bloqueado</span></td><td><span class="m ok">✓ completo</span></td><td><span class="m no">✗</span></td></tr>
+      <tr><td>03 AnimalMind</td><td><span class="m ok">✓</span></td><td><span class="m ok">✓</span></td><td><span class="m part">~ lang en</span></td><td><span class="m ok">✓</span></td><td><span class="m ok">✓ fonte, escuro, som</span></td><td><span class="m no">✗</span></td></tr>
+      <tr><td>04 Jardim</td><td><span class="m part">~ avatares</span></td><td><span class="m no">✗ 2 minijogos</span></td><td><span class="m part">~</span></td><td><span class="m ok">✓</span></td><td><span class="m part">~ só no início</span></td><td><span class="m no">✗</span></td></tr>
+      <tr><td>05 Alquimia</td><td><span class="m ok">✓</span></td><td><span class="m no">✗ modal fora da tela</span></td><td><span class="m part">~ lang en</span></td><td><span class="m ok">✓</span></td><td><span class="m ok">✓ narração</span></td><td><span class="m no">✗</span></td></tr>
+      <tr><td>06 LimpaMar</td><td><span class="m no">✗ botões-imagem</span></td><td><span class="m no">✗ sem toque</span></td><td><span class="m no">✗</span></td><td><span class="m part">~ sem viewport</span></td><td><span class="m part">~ só volume</span></td><td><span class="m no">✗</span></td></tr>
+      <tr><td>07 Massa Mia</td><td><span class="m ok">✓</span></td><td><span class="m no">✗ layout + toque</span></td><td><span class="m part">~ lang en</span></td><td><span class="m ok">✓</span></td><td><span class="m ok">✓ áudio, modo fácil</span></td><td><span class="m no">✗</span></td></tr>
+      <tr><td>08 Flappy World</td><td><span class="m ok">✓</span></td><td><span class="m ok">✓</span></td><td><span class="m part">~</span></td><td><span class="m no">✗ bloqueado</span></td><td><span class="m no">✗ nenhum</span></td><td><span class="m no">✗</span></td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section aria-labelledby="geral">
+  <h2 id="geral">Problemas em vários jogos</h2>
+  <article class="game" data-game="geral">
+    <div class="game-head"><h3>Vale para o projeto todo</h3><span class="progress"></span></div>
+    <ul class="issues">
+      <li><input type="checkbox" id="g1"><div class="issue-title"><label for="g1">Nenhum jogo tem botão para voltar ao GameON</label><span class="sev high">Alto</span></div>
+        <div class="issue-body"><p class="how">O portal abre cada jogo na mesma aba, em outro site. Dentro do jogo não existe caminho de volta, então a criança depende do botão "voltar" do navegador, que some em tela cheia e no celular.</p><p class="fix">colocar um botão fixo e grande "🏠 GameON" apontando para <code>https://senacscs.github.io/t4/gameon/</code> em todos os jogos e no menu do RUSH.</p></div></li>
+      <li><input type="checkbox" id="g2"><div class="issue-title"><label for="g2">Idioma da página marcado como inglês</label><span class="sev high">Alto</span><span class="tag">AnimalMind · Alquimia · Massa Mia · Memória Química · UNO · Torre de Blocos · Central de Ciências</span></div>
+        <div class="issue-body"><p class="how">Com <code>&lt;html lang="en"&gt;</code>, leitores de tela (NVDA, TalkBack, VoiceOver) leem o texto em português com pronúncia de inglês, e fica incompreensível.</p><p class="fix">no <code>index.html</code> de cada projeto Lovable, trocar para <code>&lt;html lang="pt-BR"&gt;</code>.</p></div></li>
+      <li><input type="checkbox" id="g3"><div class="issue-title"><label for="g3">Selo "Edit with Lovable" aparece em cima do jogo</label><span class="sev med">Médio</span><span class="tag">6 jogos/minijogos</span></div>
+        <div class="issue-body"><p class="how">Fica no canto inferior direito, por cima do conteúdo, e é um link que leva a criança para fora do jogo.</p><p class="fix">desligar o selo nas configurações do projeto no Lovable (Project settings → Hide "Edit with Lovable" badge).</p></div></li>
+      <li><input type="checkbox" id="g4"><div class="issue-title"><label for="g4">Velocidade do jogo depende da taxa de atualização da tela</label><span class="sev med">Médio</span><span class="tag">Rola Bola · Flappy World · Jardim · LimpaMar</span></div>
+        <div class="issue-body"><p class="how">Eles movem as coisas uma quantidade fixa por quadro (<code>requestAnimationFrame</code> sem tempo decorrido). Em celulares, tablets e monitores de 120/144 Hz o jogo roda até 2× mais rápido, e fica bem mais difícil.</p><p class="fix">calcular o tempo entre quadros e multiplicar as velocidades por ele.</p>
+<pre>let ultimo = performance.now();
+function loop(agora) {
+  const dt = Math.min((agora - ultimo) / 16.67, 3); // 1 = um quadro a 60 Hz
+  ultimo = agora;
+  passaro.vy += GRAVIDADE * dt;
+  passaro.y  += passaro.vy * dt;
+  requestAnimationFrame(loop);
+}</pre></div></li>
+      <li><input type="checkbox" id="g5"><div class="issue-title"><label for="g5">Recursos de acessibilidade diferentes em cada jogo</label><span class="sev med">Médio</span></div>
+        <div class="issue-body"><p class="how">Rola Bola e AnimalMind têm painel completo. Flappy World e o menu do RUSH não têm nada. O portal tem alto contraste e audiodescrição, mas a escolha se perde quando a criança entra num jogo.</p><p class="fix">combinar um mínimo para todos (alto contraste, áudio liga/desliga, tamanho de texto) e salvar a escolha com <code>localStorage</code>.</p></div></li>
+    </ul>
+  </article>
+</section>
+
+<section aria-labelledby="porjogo">
+  <h2 id="porjogo">Portal e jogos</h2>
+
+  <article class="game" data-game="portal">
+    <div class="game-head"><h3>Portal GameON</h3><span class="url">senacscs.github.io/t4/gameon</span><span class="progress"></span></div>
+    <p class="good">✓ Boa base: skip link, <code>lang="pt-BR"</code>, botões com <code>aria-pressed</code>, filtro com <code>aria-live</code>, nenhuma rolagem lateral no celular.</p>
+    <ul class="issues">
+      <li><input type="checkbox" id="p1"><div class="issue-title"><label for="p1">Foco do teclado quase invisível</label><span class="sev high">Alto</span></div>
+        <div class="issue-body"><p class="how"><code>.btn-play</code>, <code>.filter-pill</code> e <code>.a11y-btn</code> usam <code>outline: none</code> no foco. No "▶ Jogar", a única mudança é um azul um pouco mais escuro, e quem navega por Tab não sabe onde está.</p><p class="fix">adicionar <code>outline: 3px solid #111827; outline-offset: 3px;</code> no <code>:focus-visible</code> desses botões (no alto contraste, amarelo <code>#ffd400</code>).</p></div></li>
+      <li><input type="checkbox" id="p2"><div class="issue-title"><label for="p2">Alto contraste incompleto</label><span class="sev med">Médio</span></div>
+        <div class="issue-body"><p class="how">Ligando o modo, os topos dos cards continuam em tons pastel claros (ex.: <code>#eff6ff</code>) no meio do fundo preto, e o rodapé continua com texto a 35–40% de opacidade (contraste 3,2:1 e 3,8:1).</p><p class="fix">em <code>body.high-contrast</code>, definir <code>.card-banner{background:#000;border-color:#fff}</code> e deixar <code>.footer-meta</code> e <code>.footer-tagline</code> em <code>#fff</code>.</p></div></li>
+      <li><input type="checkbox" id="p3"><div class="issue-title"><label for="p3">Textos com contraste abaixo do mínimo (4,5:1)</label><span class="sev med">Médio</span></div>
+        <div class="issue-body"><p class="how">"Explore os jogos." tem 2,7:1 por causa do <code>opacity:.7</code>. As tags (Física, Química…) têm 4,2:1 e o rodapé 3,2:1.</p><p class="fix">tirar o <code>opacity</code> do <code>.games-intro</code>, usar <code>#1d4ed8</code> no texto das tags e <code>rgba(255,255,255,.75)</code> no rodapé.</p></div></li>
+      <li><input type="checkbox" id="p4"><div class="issue-title"><label for="p4">Audiodescrição não funciona no celular</label><span class="sev med">Médio</span></div>
+        <div class="issue-body"><p class="how">A leitura dispara em <code>mouseenter</code>/<code>focusin</code>. No toque não existe "passar o mouse", e tocar no card já abre o jogo. As escolhas de contraste e áudio também se perdem ao voltar de um jogo.</p><p class="fix">pôr um botão 🔊 "Ouvir" em cada card que chama <code>speakCard()</code> e salvar as duas opções no <code>localStorage</code>, reaplicando ao carregar.</p></div></li>
+      <li><input type="checkbox" id="p5"><div class="issue-title"><label for="p5">No celular, os jogos só aparecem depois de muita rolagem</label><span class="sev med">Médio</span></div>
+        <div class="issue-body"><p class="how">Em 375 px, o emoji 🎮 gigante, os 15 filtros e o logo do Senac vêm antes do primeiro jogo, que só aparece depois de cerca de 1000 px de rolagem.</p><p class="fix">esconder o <code>.header-deco</code> abaixo de 600 px, deixar os filtros numa linha com rolagem horizontal e mover o logo para o rodapé.</p></div></li>
+      <li><input type="checkbox" id="p6"><div class="issue-title"><label for="p6">"1 jogo disponíveis"</label><span class="sev low">Baixo</span></div>
+        <div class="issue-body"><p class="how">Ao filtrar por "Geometria", o contador mostra o plural errado.</p><p class="fix"><code>`${n} ${n === 1 ? 'jogo disponível' : 'jogos disponíveis'}`</code></p></div></li>
+      <li><input type="checkbox" id="p7"><div class="issue-title"><label for="p7">Erros de digitação e tags que não batem com o jogo</label><span class="sev low">Baixo</span></div>
+        <div class="issue-body"><p class="how">Flappy World: "Controle <u>uma</u> passarinho", "obstaculos", "experimneta". Rola Bola fala em "caixa verde", mas no jogo é um copo. Massa Mia tem as tags "Biologia" e "Química", que não aparecem no jogo. No RUSH, "sem perceber!." tem pontuação dupla.</p><p class="fix">"Controle um passarinho para passar por obstáculos enquanto experimenta a física que o puxa para baixo."</p></div></li>
+      <li><input type="checkbox" id="p8"><div class="issue-title"><label for="p8">Nome do site inconsistente e títulos fora de ordem</label><span class="sev low">Baixo</span></div>
+        <div class="issue-body"><p class="how">O <code>&lt;title&gt;</code> e o rodapé dizem "Jogos para Todos", mas a marca é GameON. Os títulos dos cards são <code>h2</code> dentro de uma seção sem título, o que deixa a navegação por títulos confusa.</p><p class="fix">usar o título "GameON – Jogos acessíveis | Turma 4 Senac RS", transformar "Explore os jogos." em <code>h2</code> e os títulos dos cards em <code>h3</code>. Adicionar também <code>@media (prefers-reduced-motion: reduce)</code> para desligar as animações de hover.</p></div></li>
+    </ul>
+  </article>
+
+  <article class="game" data-game="rush">
+    <div class="game-head"><h3>01 · RUSH</h3><span class="url">projetoapae.vercel.app</span><span class="progress"></span></div>
+    <p class="verdict">É um menu com 4 minijogos (Memória Química, UNO dos Animais, Torre de Blocos, Central de Ciências). Os 4 abrem e funcionam no celular. Memória Química, Torre de Blocos e Central de Ciências têm audiodescrição ou contraste próprios.</p>
+    <ul class="issues">
+      <li><input type="checkbox" id="r1"><div class="issue-title"><label for="r1">Menu do RUSH sem nenhum recurso de acessibilidade</label><span class="sev med">Médio</span></div>
+        <div class="issue-body"><p class="how">Não tem alto contraste, áudio nem botão de voltar ao GameON. Os cards são <code>div</code> sem rótulo, e o botão "Jogar" se repete 4 vezes sem dizer qual jogo abre.</p><p class="fix">usar <code>aria-label="Jogar Memória Química"</code> em cada link, adicionar os mesmos botões de contraste e áudio do portal e um link "🏠 GameON".</p></div></li>
+      <li><input type="checkbox" id="r2"><div class="issue-title"><label for="r2">Nomes diferentes no menu e dentro do jogo</label><span class="sev low">Baixo</span></div>
+        <div class="issue-body"><p class="how">"UNO dos Animais" abre "UNO Bicho". "Central de Ciências" abre "Portal de Ciências Lumi". Para crianças com deficiência intelectual, essa troca de nome confunde.</p><p class="fix">usar o mesmo nome nos dois lugares.</p></div></li>
+      <li><input type="checkbox" id="r3"><div class="issue-title"><label for="r3">Central de Ciências vem com nome de aluno preenchido</label><span class="sev med">Médio</span></div>
+        <div class="issue-body"><p class="how">O campo "Nome do Aluno" já abre com "Ana Beatriz (APAE)". Se for o nome de uma aluna real, isso expõe dado pessoal num site público. Também não há link de volta ao RUSH.</p><p class="fix">deixar o campo vazio com placeholder "Digite seu nome" e adicionar "← Voltar".</p></div></li>
+    </ul>
+  </article>
+
+  <article class="game" data-game="rolabola">
+    <div class="game-head"><h3>02 · Rola Bola</h3><span class="url">theocarpes.github.io/RolaBola</span><span class="progress"></span></div>
+    <p class="good">✓ O melhor painel de configurações do projeto: modo claro, daltônico/alto contraste, texto grande, câmera lenta e voz nos botões, com as opções salvas.</p>
+    <ul class="issues">
+      <li><input type="checkbox" id="b1"><div class="issue-title"><label for="b1">Tecla Tab bloqueada: quem usa teclado não consegue jogar</label><span class="sev crit">Crítico</span></div>
+        <div class="issue-body"><p class="how">O código chama <code>e.preventDefault()</code> em toda tecla Tab para selecionar peças. Testei: com o foco em "Iniciar Jogo", apertar Tab não move o foco. Fica impossível chegar em Fases, Configurações, Soltar ou Resetar sem mouse.</p><p class="fix">só capturar Tab quando o foco estiver no canvas, ou trocar a seleção de peças para outra tecla (ex.: <code>Q</code>/<code>E</code>). Colocar também atalhos para Soltar (Enter) e Resetar (Backspace).</p>
+<pre>if (e.key === 'Tab' &amp;&amp; document.activeElement === canvas) { e.preventDefault(); ... }</pre></div></li>
+      <li><input type="checkbox" id="b2"><div class="issue-title"><label for="b2">"Câmera lenta" não deixa o jogo mais lento</label><span class="sev high">Alto</span></div>
+        <div class="issue-body"><p class="how"><code>slowMo ? 1000/30 * 0.5 : 1000/60</code>: as duas contas dão 16,67 ms, então ligar a opção não muda nada.</p><p class="fix"><code>Engine.update(engine, slowMo ? (1000/60) * 0.5 : 1000/60);</code></p></div></li>
+      <li><input type="checkbox" id="b3"><div class="issue-title"><label for="b3">Zoom bloqueado no celular</label><span class="sev med">Médio</span></div>
+        <div class="issue-body"><p class="how"><code>maximum-scale=1, user-scalable=no</code> impede a criança com baixa visão de ampliar com dois dedos.</p><p class="fix">deixar só <code>&lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;</code>. O canvas já usa <code>touch-action:none</code>, então o zoom não atrapalha o arrastar das peças.</p></div></li>
+    </ul>
+  </article>
+
+  <article class="game" data-game="animalmind">
+    <div class="game-head"><h3>03 · AnimalMind</h3><span class="url">animalmind.lovable.app</span><span class="progress"></span></div>
+    <p class="good">✓ Funciona bem: pensei em "cachorro" e ele acertou em 16 perguntas. Tem ajuda, tamanho de fonte, modo escuro e som, e os botões são acessíveis.</p>
+    <ul class="issues">
+      <li><input type="checkbox" id="a1"><div class="issue-title"><label for="a1">Painel de Acessibilidade não leva o foco para dentro</label><span class="sev med">Médio</span></div>
+        <div class="issue-body"><p class="how">O painel não é um diálogo (<code>role="dialog"</code>) e o foco do teclado fica no botão de trás. O leitor de tela não anuncia que algo abriu. O aumento de fonte também vai só até 115% (18,4 px).</p><p class="fix">usar <code>role="dialog" aria-modal="true"</code>, mover o foco para o título ao abrir, fechar com Esc e permitir até 150–200%.</p></div></li>
+      <li><input type="checkbox" id="a2"><div class="issue-title"><label for="a2">Até 40 perguntas e confiança em 100% já na primeira</label><span class="sev low">Baixo</span></div>
+        <div class="issue-body"><p class="how">Para o público da APAE, 40 perguntas é muito tempo. Quando a criança erra uma resposta, aparecem perguntas sem sentido, como "Seu animal tinha placas ósseas?" depois de ela dizer que é um animal doméstico. O medidor de confiança começa em 100% antes de qualquer resposta.</p><p class="fix">limitar a cerca de 20 perguntas (chutar o mais provável), começar o medidor em 0% e mostrar a foto ou o emoji do animal no palpite em vez de 🐾.</p></div></li>
+    </ul>
+  </article>
+
+  <article class="game" data-game="jardim">
+    <div class="game-head"><h3>04 · Jardim dos Guardiões</h3><span class="url">senacscs.github.io/t4/mohr/jogoapae</span><span class="progress"></span></div>
+    <ul class="issues">
+      <li><input type="checkbox" id="j1"><div class="issue-title"><label for="j1">Minijogo de plantio só funciona com as setas do teclado</label><span class="sev crit">Crítico</span></div>
+        <div class="issue-body"><p class="how">O cesto só se move com <code>ArrowLeft</code>/<code>ArrowRight</code>. No celular ou tablet não há como pegar as sementes, e o jogo trava nessa etapa.</p><p class="fix">pôr dois botões grandes ◀ ▶ embaixo da área que ligam <code>teclaEsquerda</code>/<code>teclaDireita</code> com <code>pointerdown</code>/<code>pointerup</code>, ou mover o cesto seguindo o dedo (<code>pointermove</code> na <code>#areaPlantio</code>).</p></div></li>
+      <li><input type="checkbox" id="j2"><div class="issue-title"><label for="j2">Minijogo de rega não funciona segurando o dedo</label><span class="sev crit">Crítico</span></div>
+        <div class="issue-body"><p class="how">"Segure para subir" usa <code>mousedown</code>/<code>mouseup</code>. No toque, o navegador só manda <code>mousedown</code> quando o dedo solta, então segurar não faz nada.</p><p class="fix">trocar por <code>pointerdown</code>/<code>pointerup</code>/<code>pointercancel</code> e pôr <code>touch-action:none</code> na área do minijogo.</p></div></li>
+      <li><input type="checkbox" id="j3"><div class="issue-title"><label for="j3">Audiodescrição fala de um "urso" que não existe</label><span class="sev high">Alto</span></div>
+        <div class="issue-body"><p class="how">A fala inicial diz "capivara, tigre, <b>urso</b>, dragão, gato ou cachorro", mas o 3º avatar é um <b>macaco</b>. Para quem depende do áudio, isso confunde.</p><p class="fix">em <code>audioDescricaoInicial()</code>, trocar "urso" por "macaco".</p></div></li>
+      <li><input type="checkbox" id="j4"><div class="issue-title"><label for="j4">Avatares não funcionam com teclado</label><span class="sev high">Alto</span></div>
+        <div class="issue-body"><p class="how">São <code>&lt;img onclick&gt;</code>: o Tab não chega neles e o leitor de tela não os anuncia como botão. O nome falado também só toca no <code>mouseenter</code>.</p><p class="fix">envolver cada imagem em <code>&lt;button aria-label="Escolher capivara"&gt;</code> e chamar <code>falarNome</code> também no <code>focus</code>.</p></div></li>
+      <li><input type="checkbox" id="j5"><div class="issue-title"><label for="j5">Botão de áudio some depois de escolher o personagem</label><span class="sev med">Médio</span></div>
+        <div class="issue-body"><p class="how">O botão "Ouvir descrição" ganha <code>hidden</code> em <code>escolherPersonagem()</code>. Durante o jogo não dá para ligar nem desligar o áudio, e as falas dos botões dependem de mouse.</p><p class="fix">manter um botão 🔊 fixo na tela de jogo e renomear o id <code>gambiarra</code> para algo como <code>btn-audio</code>.</p></div></li>
+      <li><input type="checkbox" id="j6"><div class="issue-title"><label for="j6">Tela do jogo apertada no celular</label><span class="sev low">Baixo</span></div>
+        <div class="issue-body"><p class="how">O CSS não tem <code>@media</code>. Em 375 px, status, missão e botões ficam espremidos em duas colunas estreitas, e a loja e o cenário só aparecem rolando.</p><p class="fix">em telas &lt; 600 px, empilhar numa coluna: cenário primeiro, depois botões de ação e loja.</p></div></li>
+    </ul>
+  </article>
+
+  <article class="game" data-game="alquimia">
+    <div class="game-head"><h3>05 · Alquimia</h3><span class="url">alquimiagod.lovable.app</span><span class="progress"></span></div>
+    <p class="good">✓ Combinações funcionando (🔥 + 💧 = ♨️ Vapor), narração com volume, botões com rótulos claros e "Reset" pede confirmação.</p>
+    <ul class="issues">
+      <li><input type="checkbox" id="q1"><div class="issue-title"><label for="q1">No celular, a lista da categoria abre fora da tela</label><span class="sev crit">Crítico</span></div>
+        <div class="issue-body"><p class="how">Tocando em "Elementos", o fundo escurece mas a gaveta com Água, Ar, Fogo… começa no pixel 811 de uma tela de 812. A criança vê só uma tela escura. Causa: o elemento pai <code>.animate-screen-in</code> fica com <code>transform</code> depois da animação, e isso faz o <code>position: fixed</code> do modal se posicionar pela página inteira, e não pela tela.</p><p class="fix">renderizar o modal direto no <code>body</code> (<code>createPortal(modal, document.body)</code>) ou tirar o <code>transform</code>/<code>animation-fill-mode: forwards</code> da animação de entrada.</p></div></li>
+      <li><input type="checkbox" id="q2"><div class="issue-title"><label for="q2">Foco não vai para os diálogos</label><span class="sev med">Médio</span></div>
+        <div class="issue-body"><p class="how">Configurações e categorias têm <code>aria-modal="true"</code>, mas o foco do teclado continua atrás, no botão que abriu.</p><p class="fix">ao abrir, focar o primeiro botão do diálogo; ao fechar, devolver o foco ao botão de origem.</p></div></li>
+    </ul>
+  </article>
+
+  <article class="game" data-game="limpamar">
+    <div class="game-head"><h3>06 · LimpaMar</h3><span class="url">limpamar.vercel.app</span><span class="progress"></span></div>
+    <ul class="issues">
+      <li><input type="checkbox" id="l1"><div class="issue-title"><label for="l1">Impossível jogar no celular ou tablet</label><span class="sev crit">Crítico</span></div>
+        <div class="issue-body"><p class="how">O peixe só se move com WASD/setas e o impulso é no Espaço. Não há nenhum controle de toque. Falta também a meta viewport, então no celular a tela inicial aparece ampliada e cortada.</p><p class="fix">adicionar <code>&lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;</code> e um joystick virtual (ou "nadar até onde tocar") com um botão de impulso, que preencham o mesmo objeto <code>teclas</code>.</p></div></li>
+      <li><input type="checkbox" id="l2"><div class="issue-title"><label for="l2">Botões desenhados na imagem não funcionam com teclado</label><span class="sev crit">Crítico</span></div>
+        <div class="issue-body"><p class="how">"JOGAR", "Tentar novamente" e "Menu" são <code>div role="button"</code> invisíveis sobre a imagem, sem <code>tabindex</code>. O Tab não chega neles e Enter não funciona, então quem usa só teclado não consegue nem começar.</p><p class="fix">trocar por <code>&lt;button class="btn-jogar-zone" aria-label="Iniciar jogo"&gt;</code> transparente, com contorno visível no foco.</p></div></li>
+      <li><input type="checkbox" id="l3"><div class="issue-title"><label for="l3">Área clicável do "JOGAR" desalinha em telas largas</label><span class="sev high">Alto</span></div>
+        <div class="issue-body"><p class="how">A imagem do menu usa <code>background-size: cover</code>, que corta a imagem de jeitos diferentes conforme a proporção da tela, mas a área clicável é fixa em %. Em 1600×700 (notebook com barra de favoritos) a área fica em cima do queixo do mascote e a metade de baixo do botão desenhado não responde. Em 1024×768 fica alinhada.</p><p class="fix">usar <code>background-size: contain</code> num container com <code>aspect-ratio</code> igual ao da imagem (como já é feito na tela de derrota), ou fazer botões HTML de verdade por cima.</p></div></li>
+      <li><input type="checkbox" id="l4"><div class="issue-title"><label for="l4">Texto com acentos quebrados na tela de vitória</label><span class="sev high">Alto</span></div>
+        <div class="issue-body"><p class="how">Aparece "petrÃ³leo e ameaÃ§as" em vez de "petróleo e ameaças": o arquivo foi salvo com a codificação errada.</p><p class="fix">corrigir o texto no <code>index.html</code> e salvar em UTF-8.</p></div></li>
+      <li><input type="checkbox" id="l5"><div class="issue-title"><label for="l5">Peixe continua nadando sozinho (tecla "presa")</label><span class="sev med">Médio</span></div>
+        <div class="issue-body"><p class="how">O código guarda <code>teclas[e.key]</code>. Se a criança aperta Shift (que também é impulso) + D, o jogo registra "D" maiúsculo. Soltando o Shift antes do D, o soltar vem como "d" minúsculo e "D" fica ligado para sempre. Trocar de janela (Alt+Tab) causa o mesmo.</p><p class="fix">usar <code>e.code</code> (<code>KeyD</code>, <code>ArrowRight</code>…) em vez de <code>e.key</code> e limpar tudo no <code>window.addEventListener('blur', () =&gt; teclas = {})</code>.</p></div></li>
+      <li><input type="checkbox" id="l6"><div class="issue-title"><label for="l6">Vídeos sem legenda e arquivos pesados</label><span class="sev med">Médio</span></div>
+        <div class="issue-body"><p class="how">Os vídeos de intro e final não têm legenda (<code>&lt;track&gt;</code>), e quem não ouve perde a história. A página baixa cerca de 16 MB (PNGs de 2 MB, vídeo de 5 MB), o que é lento no Wi-Fi da escola ou no 4G. O rótulo do volume também não está ligado ao controle.</p><p class="fix">adicionar <code>&lt;track kind="captions" srclang="pt-BR" src="intro.vtt" default&gt;</code>, converter as imagens para WebP e usar <code>&lt;label for="volSlider"&gt;</code>.</p></div></li>
+    </ul>
+  </article>
+
+  <article class="game" data-game="massamia">
+    <div class="game-head"><h3>07 · Massa Mia</h3><span class="url">pizza-massa-mia.lovable.app</span><span class="progress"></span></div>
+    <p class="good">✓ No desktop está ótimo: tutorial, modo Fácil sem tempo, audiodescrição e chat com áudio. Movimento por WASD testado e funcionando.</p>
+    <ul class="issues">
+      <li><input type="checkbox" id="m1"><div class="issue-title"><label for="m1">Layout quebrado no celular</label><span class="sev crit">Crítico</span></div>
+        <div class="issue-body"><p class="how">Em 375 px, o painel "Conversas" ocupa a maior parte da largura e o mapa do jogo fica com cerca de 100 px. O tutorial aparece cortado ("Bem-vin… à Pizzari…"). No tablet (768 px) fica aceitável.</p><p class="fix">abaixo de 768 px, empilhar: jogo em largura total primeiro, chat recolhido num botão "💬" embaixo.</p></div></li>
+      <li><input type="checkbox" id="m2"><div class="issue-title"><label for="m2">Sem controles de toque</label><span class="sev crit">Crítico</span></div>
+        <div class="issue-body"><p class="how">Andar e interagir é só com WASD/setas e E/Espaço. Tocar no mapa não move o chef, então no tablet ou celular não dá para jogar.</p><p class="fix">adicionar um direcional na tela (4 setas) e um botão "Interagir" visíveis em telas de toque (<code>@media (pointer: coarse)</code>).</p></div></li>
+    </ul>
+  </article>
+
+  <article class="game" data-game="flappy">
+    <div class="game-head"><h3>08 · Flappy World</h3><span class="url">flappy-world.netlify.app</span><span class="progress"></span></div>
+    <p class="good">✓ Funciona com toque, clique e Espaço. Tem pausa (botão e Esc) e escolha de personagem.</p>
+    <ul class="issues">
+      <li><input type="checkbox" id="f1"><div class="issue-title"><label for="f1">Ranking público sem filtro de nomes</label><span class="sev high">Alto</span></div>
+        <div class="issue-body"><p class="how">O ranking é online (Supabase) e aceita qualquer nome digitado num <code>prompt()</code>. Qualquer pessoa na internet pode gravar palavrões que aparecem para os alunos da APAE. O texto do prompt também está sem acentos ("Voce entrou no ranking! Qual e seu nome?").</p><p class="fix">filtrar palavrões antes de salvar (lista + política RLS no Supabase), trocar o <code>prompt()</code> por um campo dentro da tela de fim de jogo e corrigir os acentos.</p></div></li>
+      <li><input type="checkbox" id="f2"><div class="issue-title"><label for="f2">Nenhum recurso de acessibilidade e zoom bloqueado</label><span class="sev med">Médio</span></div>
+        <div class="issue-body"><p class="how">Não há alto contraste, modo mais lento nem som liga/desliga. <code>user-scalable=no</code> impede ampliar. As setas ◀ ▶ de personagem não têm rótulo, e o leitor de tela lê "botão" sem dizer para quê.</p><p class="fix">liberar o zoom na meta viewport, usar <code>aria-label="Personagem anterior"</code>/<code>"Próximo personagem"</code> e criar um modo "Fácil" com cano mais largo e gravidade menor.</p></div></li>
+      <li><input type="checkbox" id="f3"><div class="issue-title"><label for="f3">Espaço não reinicia depois de bater</label><span class="sev low">Baixo</span></div>
+        <div class="issue-body"><p class="how">Na tela inicial, Espaço começa o jogo. Na tela "Poxa, bateu!" não faz nada, e é preciso usar Tab ou mouse até "Tentar de novo". A instrução diz "Toque na tela" mesmo no computador.</p><p class="fix">aceitar Espaço também em <code>GAMEOVER</code> e mostrar "Clique ou aperte Espaço" quando não for tela de toque.</p></div></li>
+    </ul>
+  </article>
+</section>
+
+</div>
+
+<script>
+(function(){
+  const KEY='gameon-auditoria-v1';
+  let saved={};
+  try{ saved=JSON.parse(localStorage.getItem(KEY)||'{}')||{}; }catch(e){ saved={}; }
+  const boxes=[...document.querySelectorAll('ul.issues input[type=checkbox]')];
+  function sevOf(li){ const s=li.querySelector('.sev'); return s ? [...s.classList].find(c=>c!=='sev') : null; }
+  function refresh(){
+    const totals={crit:0,high:0,med:0,low:0};
+    boxes.forEach(b=>{ const li=b.closest('li'); li.classList.toggle('done', b.checked); if(!b.checked){ const s=sevOf(li); if(s) totals[s]++; } });
+    for(const k in totals){ const el=document.getElementById('c-'+k); if(el) el.textContent=totals[k]; }
+    document.querySelectorAll('article.game').forEach(a=>{
+      const bs=a.querySelectorAll('ul.issues input[type=checkbox]');
+      const done=[...bs].filter(b=>b.checked).length;
+      const p=a.querySelector('.progress'); if(p) p.textContent = done + ' de ' + bs.length + ' resolvidos';
+    });
+  }
+  boxes.forEach(b=>{
+    if(saved[b.id]) b.checked=true;
+    b.addEventListener('change',()=>{ saved[b.id]=b.checked; try{ localStorage.setItem(KEY, JSON.stringify(saved)); }catch(e){} refresh(); });
+  });
+  refresh();
+})();
+</script>
+</body>
+</html>
